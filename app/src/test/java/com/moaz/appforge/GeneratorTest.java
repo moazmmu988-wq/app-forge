@@ -25,7 +25,7 @@ public class GeneratorTest {
                 + "\"}],\"role\":\"model\"},\"finishReason\":\"STOP\"}]}";
     }
 
-    private static final class Fake implements GeminiClient.Transport {
+    private static class Fake implements GeminiClient.Transport {
         final List<String> bodies = new ArrayList<>();
         final List<String> replies = new ArrayList<>();
 
