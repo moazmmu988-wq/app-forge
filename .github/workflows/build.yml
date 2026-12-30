@@ -45,6 +45,17 @@ jobs:
       - name: Name the APK for the fixed link
         run: cp app/build/outputs/apk/release/app-release.apk appforge.apk
 
+      - name: Inspect the APK
+        run: |
+          AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | head -1)
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | head -1)
+          echo "== badging"
+          "$AAPT2" dump badging appforge.apk | head -25
+          echo "== permissions"
+          "$AAPT2" dump permissions appforge.apk
+          echo "== signature"
+          "$APKSIGNER" verify --print-certs appforge.apk
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
