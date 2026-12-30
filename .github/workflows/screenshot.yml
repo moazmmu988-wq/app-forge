@@ -1,0 +1,125 @@
+name: screenshot
+
+on:
+  workflow_dispatch:
+
+jobs:
+  shot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK packages
+        run: sdkmanager --install "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.9'
+
+      - name: Build debug APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run the app on a phone-sized emulator and capture screens
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            set -x
+            adb wait-for-device
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb shell pm list packages | grep appforge
+
+            # 1. empty library
+            adb shell am start -n com.moaz.appforge/.LibraryActivity
+            sleep 8
+            adb exec-out screencap -p > 01-library-empty.png
+
+            # 2. the generate screen before any key is set
+            adb shell am start -n com.moaz.appforge/.GenerateActivity
+            sleep 5
+            adb exec-out screencap -p > 02-generate.png
+            adb shell am force-stop com.moaz.appforge
+
+            # 3. end to end through the real generate path, against the mock endpoint
+            PROMPT=$(printf 'عايز تطبيق مطعم بيتزا' | base64 -w0)
+            adb shell am start -n com.moaz.appforge/.MockGenerateActivity --es prompt_b64 "$PROMPT"
+            sleep 18
+            adb exec-out screencap -p > 03-viewer.png
+
+            # tap the first "+" inside the generated app, so the cart has something in it
+            adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+            adb pull /sdcard/ui.xml ui-viewer.xml >/dev/null 2>&1 || true
+            COORD=$(python3 tools/tap.py ui-viewer.xml "+" || true)
+            if [ -n "$COORD" ]; then adb shell input tap $COORD; fi
+            sleep 3
+            adb exec-out screencap -p > 04-viewer-cart.png
+
+            # 4. cold start: the app must still be in the library
+            adb shell am force-stop com.moaz.appforge
+            adb shell am start -n com.moaz.appforge/.LibraryActivity
+            sleep 6
+            adb exec-out screencap -p > 05-library-one.png
+
+            # 5. open it again from the library by tapping the card
+            adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+            adb pull /sdcard/ui.xml ui-library.xml >/dev/null 2>&1 || true
+            CARD=$(python3 tools/tap.py ui-library.xml "بيتزا النور" || true)
+            if [ -n "$CARD" ]; then adb shell input tap $CARD; fi
+            sleep 8
+            adb exec-out screencap -p > 06-viewer-reopened.png
+
+            # 6. settings screen
+            adb shell am force-stop com.moaz.appforge
+            adb shell am start -n com.moaz.appforge/.SettingsActivity
+            sleep 5
+            adb exec-out screencap -p > 07-settings.png
+
+            # 7. a real call to Gemini with a deliberately invalid key
+            adb shell am force-stop com.moaz.appforge
+            adb shell am start -n com.moaz.appforge/.SettingsActivity --es test_key "AIzaSyDELIBERATELYINVALIDKEY0000000000000"
+            sleep 3
+            adb shell am start -n com.moaz.appforge/.GenerateActivity --ez autostart true --es prompt_b64 "$PROMPT"
+            sleep 20
+            adb exec-out screencap -p > 08-bad-key.png
+
+            adb logcat -d -v time > logcat.txt
+            adb shell run-as com.moaz.appforge cat files/last_request.json > last_request.json 2>/dev/null || true
+            adb shell run-as com.moaz.appforge ls -l files files/apps > library_files.txt 2>/dev/null || true
+            adb shell run-as com.moaz.appforge cat files/library.json > library.json 2>/dev/null || true
+            ls -l *.png *.txt *.json || true
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: |
+            0*.png
+            logcat.txt
+            last_request.json
+            library.json
+            library_files.txt
+            ui-*.xml
+          if-no-files-found: warn

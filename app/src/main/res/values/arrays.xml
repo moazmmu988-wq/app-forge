@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="models">
+        <item>gemini-3.5-flash-lite</item>
+        <item>gemini-3.1-flash-lite</item>
+        <item>gemini-3.6-flash</item>
+        <item>gemini-3.8-flash</item>
+        <item>gemini-helium</item>
+        <item>gemini-flash-latest</item>
+    </string-array>
+</resources>

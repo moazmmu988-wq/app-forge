@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#FF0B0B0F</color>
+    <color name="card">#FF15151C</color>
+    <color name="card2">#FF1D1D26</color>
+    <color name="gold">#FFE8B65A</color>
+    <color name="gold_soft">#33E8B65A</color>
+    <color name="text">#FFF3F0EA</color>
+    <color name="text_dim">#FF9A968E</color>
+    <color name="stroke">#FF25252F</color>
+    <color name="danger">#FFE4695A</color>
+    <color name="danger_soft">#33E4695A</color>
+    <color name="ok">#FF7BC98A</color>
+</resources>
