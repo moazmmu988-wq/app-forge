@@ -69,7 +69,7 @@ jobs:
             adb shell am force-stop com.moaz.appforge
 
             # 3. end to end through the real generate path, against the mock endpoint
-            PROMPT=$(printf 'عايز تطبيق مطعم بيتزا' | base64 -w0)
+            PROMPT=2LnYp9mK2LIg2KrYt9io2YrZgiDZhdi32LnZhSDYqNmK2KrYstin
             adb shell am start -n com.moaz.appforge/.MockGenerateActivity --es prompt_b64 "$PROMPT" || true
             sleep 18
             adb exec-out screencap -p > 03-viewer.png
