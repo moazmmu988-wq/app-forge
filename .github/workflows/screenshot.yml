@@ -106,7 +106,7 @@ jobs:
             adb shell am force-stop com.moaz.appforge
             adb shell am start -n com.moaz.appforge/.SettingsActivity --es test_key "AIzaSyDELIBERATELYINVALIDKEY0000000000000"
             sleep 3
-            adb shell am start -n com.moaz.appforge/.GenerateActivity --ez autostart || true true --es prompt_b64 "$PROMPT"
+            adb shell am start -n com.moaz.appforge/.GenerateActivity --ez autostart true --es prompt_b64 "$PROMPT" || true
             sleep 20
             adb exec-out screencap -p > 08-bad-key.png
 
