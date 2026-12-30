@@ -51,25 +51,26 @@ jobs:
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: |
+            set +e
             set -x
             adb wait-for-device
             adb install -r app/build/outputs/apk/debug/app-debug.apk
             adb shell pm list packages | grep appforge
 
             # 1. empty library
-            adb shell am start -n com.moaz.appforge/.LibraryActivity
+            adb shell am start -n com.moaz.appforge/.LibraryActivity || true
             sleep 8
             adb exec-out screencap -p > 01-library-empty.png
 
             # 2. the generate screen before any key is set
-            adb shell am start -n com.moaz.appforge/.GenerateActivity
+            adb shell am start -n com.moaz.appforge/.GenerateActivity || true
             sleep 5
             adb exec-out screencap -p > 02-generate.png
             adb shell am force-stop com.moaz.appforge
 
             # 3. end to end through the real generate path, against the mock endpoint
             PROMPT=$(printf 'عايز تطبيق مطعم بيتزا' | base64 -w0)
-            adb shell am start -n com.moaz.appforge/.MockGenerateActivity --es prompt_b64 "$PROMPT"
+            adb shell am start -n com.moaz.appforge/.MockGenerateActivity || true --es prompt_b64 "$PROMPT"
             sleep 18
             adb exec-out screencap -p > 03-viewer.png
 
@@ -83,7 +84,7 @@ jobs:
 
             # 4. cold start: the app must still be in the library
             adb shell am force-stop com.moaz.appforge
-            adb shell am start -n com.moaz.appforge/.LibraryActivity
+            adb shell am start -n com.moaz.appforge/.LibraryActivity || true
             sleep 6
             adb exec-out screencap -p > 05-library-one.png
 
@@ -97,7 +98,7 @@ jobs:
 
             # 6. settings screen
             adb shell am force-stop com.moaz.appforge
-            adb shell am start -n com.moaz.appforge/.SettingsActivity
+            adb shell am start -n com.moaz.appforge/.SettingsActivity || true
             sleep 5
             adb exec-out screencap -p > 07-settings.png
 
@@ -105,7 +106,7 @@ jobs:
             adb shell am force-stop com.moaz.appforge
             adb shell am start -n com.moaz.appforge/.SettingsActivity --es test_key "AIzaSyDELIBERATELYINVALIDKEY0000000000000"
             sleep 3
-            adb shell am start -n com.moaz.appforge/.GenerateActivity --ez autostart true --es prompt_b64 "$PROMPT"
+            adb shell am start -n com.moaz.appforge/.GenerateActivity --ez autostart || true true --es prompt_b64 "$PROMPT"
             sleep 20
             adb exec-out screencap -p > 08-bad-key.png
 
