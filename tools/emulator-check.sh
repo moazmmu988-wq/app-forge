@@ -40,9 +40,10 @@ sleep 18
 shot 03-viewer.png
 adb shell dumpsys activity activities | grep -m1 mResumedActivity
 
-echo "=== 3b. tap the first + inside the generated app"
+echo "=== 3b. tap the first + inside the generated app (fixed point: web content is not in the a11y tree)"
 dump ui-viewer.xml
 tap_text ui-viewer.xml "+"
+adb shell input tap 107 383
 sleep 3
 shot 04-viewer-cart.png
 
